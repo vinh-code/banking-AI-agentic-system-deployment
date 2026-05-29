@@ -1,6 +1,6 @@
 # Banking AI Agent — Microservices
 
-> Hệ thống hỗ trợ khách hàng ngân hàng thông minh, được xây dựng theo kiến trúc microservices với AI Agent dựa trên LangGraph.
+> Hệ thống hỗ trợ khách hàng ngân hàng thông minh, được xây dựng theo kiến trúc microservices với AI Agent pipeline 6-node.
 
 ---
 
@@ -97,13 +97,13 @@ LLM_MODEL=gpt-oss:20b
 
 ### Step 4 — Generate gRPC Code (Intent Service)
 
-The Intent Service uses Protocol Buffers / gRPC. Before the first build, generate the Python stubs:
+The Intent Service uses Protocol Buffers / gRPC. The stubs are auto-generated during `docker compose build`, but you can also generate them manually:
 
 ```bash
 cd intent_service
 make
 # or manually:
-# python -m grpc_tools.protoc -I proto --python_out=. --grpc_python_out=. proto/intent.proto
+# python -m grpc_tools.protoc -I. --python_out=. --grpc_python_out=. intent_service.proto
 ```
 
 ---
@@ -218,7 +218,7 @@ curl -X POST http://localhost:8000/run-agent \
 | Container | Image | Role |
 |---|---|---|
 | `banking-frontend` | `./frontend` | Streamlit chat UI — serves the user interface on port 8501 |
-| `api-gateway` | `./backend` | FastAPI orchestrator — runs the LangGraph AI Agent workflow |
+| `api-gateway` | `./api-gateway` | FastAPI orchestrator — runs the 6-node AI Agent pipeline |
 | `intent-service` | `./intent_service` | gRPC microservice — classifies customer intent using the fine-tuned Llama 3.1 model |
 
 ---
@@ -271,12 +271,12 @@ python client.py
 ```python
 # grpc_test.py
 import grpc
-import intent_pb2
-import intent_pb2_grpc
+import intent_service_pb2
+import intent_service_pb2_grpc
 
 channel = grpc.insecure_channel("localhost:50051")
-stub = intent_pb2_grpc.IntentServiceStub(channel)
-response = stub.ClassifyIntent(intent_pb2.IntentRequest(message="Tôi bị mất thẻ"))
+stub = intent_service_pb2_grpc.IntentServiceStub(channel)
+response = stub.ClassifyIntent(intent_service_pb2.IntentRequest(message="Tôi bị mất thẻ"))
 print(f"Intent: {response.intent}, Confidence: {response.confidence:.2%}")
 ```
 
@@ -300,27 +300,69 @@ docker compose down -v --remove-orphans
 
 ```
 banking-service/
-├── .env                        # Pinggy URLs & model config (edit before running)
+├── .env.example                # Environment variable template
+├── .env                        # Pinggy URLs & model config (edit before running, git-ignored)
+├── .gitignore
 ├── docker-compose.yml          # Orchestrates all 3 containers
+├── architecture.png            # System architecture diagram
 ├── README.md                   # This file
+│
+├── colab_notebooks/            # Google Colab notebooks for external model servers
+│   ├── Finetuned_Server.ipynb  # Llama 3.1 LoRA fine-tuned model server
+│   └── Ollama_Server.ipynb     # Ollama gpt-oss:20b server
 │
 ├── frontend/                   # Streamlit UI
 │   ├── Dockerfile
 │   ├── requirements.txt
 │   └── interface.py
 │
-├── api-gateway/                    # API Gateway — FastAPI + LangGraph AI Agent
+├── api-gateway/                # API Gateway — FastAPI + 6-node AI Agent pipeline
 │   ├── Dockerfile
 │   ├── requirements.txt
-│   └── main.py
+│   ├── run.py                  # Uvicorn entry point
+│   ├── proto/
+│   │   └── intent_service.proto
+│   └── app/
+│       ├── main.py             # FastAPI app (/health, /config, /run-agent)
+│       ├── agent/
+│       │   └── orchestrator.py # Wires 6 nodes into sequential pipeline
+│       ├── clients/
+│       │   ├── base.py         # Abstract LLM client
+│       │   ├── ollama_client.py
+│       │   ├── grpc_intent_client.py
+│       │   └── intent_grpc/    # Auto-generated gRPC stubs
+│       ├── core/
+│       │   ├── schemas.py      # Pydantic models
+│       │   └── settings.py     # Environment config
+│       ├── data/
+│       │   └── policies.py     # Banking policy rules
+│       └── nodes/
+│           ├── intent_node.py     # Node 1: Intent detection (gRPC)
+│           ├── priority_node.py   # Node 2: Priority classification
+│           ├── policy_node.py     # Node 3: Policy retrieval
+│           ├── draft_node.py      # Node 4: Draft response (Ollama LLM)
+│           ├── validation_node.py # Node 5: Quality & security check
+│           └── router_node.py     # Node 6: Final routing decision
 │
-└── intent_service/             # gRPC Intent Classifier
+└── intent_service/             # gRPC Intent Classifier microservice
     ├── Dockerfile
     ├── requirements.txt
-    ├── Makefile
-    ├── proto/
-    │   └── intent.proto
-    └── server.py
+    ├── Makefile                # Generates gRPC Python stubs
+    ├── intent_service.proto    # Protocol Buffers definition
+    ├── server.py               # gRPC server entry point
+    ├── client.py               # gRPC test client
+    └── app/
+        ├── clients/
+        │   ├── base.py
+        │   ├── ollama_client.py
+        │   └── finetuned_client.py  # HTTP client → Colab Llama 3.1 LoRA
+        ├── core/
+        │   ├── schemas.py
+        │   └── settings.py
+        ├── data/
+        │   └── policies.py
+        └── nodes/
+            └── intent_node.py  # Intent classification logic (77 intents)
 ```
 
 ---
