@@ -57,6 +57,8 @@
 
 ### Step 1 — Start the Finetuned Server on Google Colab
 
+> ℹ️ **Note:** Thư mục chứa model finetune và các script bổ trợ (`model_best/`, `configs/inference.yaml`, `scripts/inference.py`, v.v.) được lấy từ bài **Lab 2**. Nếu chưa có các file này, bạn có thể tải về từ repository Lab 2 tại đây: [fine_tuning-intent_classify-banking77](https://github.com/vinh-code/fine_tuning-intent_classify-banking77.git).
+
 1. Open **`colab_notebooks/Finetuned_Server.ipynb`** in Google Colab.
 2. Run all cells — this loads the **Llama 3.1 LoRA** fine-tuned model and starts an HTTP server on port **8081**.
 3. In a Colab terminal cell, run the Pinggy tunnel:
