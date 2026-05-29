@@ -59,14 +59,22 @@
 
 > ℹ️ **Note:** Thư mục chứa model finetune và các script bổ trợ (`model_best/`, `configs/inference.yaml`, `scripts/inference.py`, v.v.) được lấy từ bài **Lab 2**. Nếu chưa có các file này, bạn có thể tải về từ repository Lab 2 tại đây: [fine_tuning-intent_classify-banking77](https://github.com/vinh-code/fine_tuning-intent_classify-banking77.git).
 
-1. Open **`colab_notebooks/Finetuned_Server.ipynb`** in Google Colab.
-2. Run all cells — this loads the **Llama 3.1 LoRA** fine-tuned model and starts an HTTP server on port **8081**.
-3. In a Colab terminal cell, run the Pinggy tunnel:
+1. **Chuẩn bị file trên Google Drive (Bắt buộc trước khi chạy Colab):**
+   * Truy cập Google Drive cá nhân của bạn.
+   * Tạo một thư mục mới nằm ở thư mục gốc (My Drive) với tên chính xác là: **`banking-intent-unsloth`**
+   * Tải toàn bộ các thư mục và file sau từ bài Lab 2 lên thư mục `banking-intent-unsloth` vừa tạo:
+     * 📁 `model_best/` (thư mục chứa các file LoRA adapter)
+     * 📁 `configs/` (chứa file `inference.yaml`)
+     * 📁 `scripts/` (chứa file `inference.py`)
+     * 📁 `sample_data/` (chứa file `label_map.json`)
+2. Open **`colab_notebooks/Finetuned_Server.ipynb`** in Google Colab.
+3. Run all cells — this loads the **Llama 3.1 LoRA** fine-tuned model and starts an HTTP server on port **8081**.
+4. In a Colab terminal cell, run the Pinggy tunnel:
    ```bash
    ssh -p 443 -R0:localhost:8081 qr@a.pinggy.io
    ```
-4. Copy the generated URL (e.g. `https://abcde.a.free.pinggy.link`).
-5. Paste it into `.env` as `FINETUNED_BASE_URL`.
+5. Copy the generated URL (e.g. `https://abcde.a.free.pinggy.link`).
+6. Paste it into `.env` as `FINETUNED_BASE_URL`.
 
 ---
 
